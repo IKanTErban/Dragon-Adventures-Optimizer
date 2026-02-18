@@ -1,0 +1,125 @@
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local green = Color3.fromRGB(34, 139, 34)
+local brown = Color3.fromRGB(101, 67, 33)
+local gray = Color3.fromRGB(128, 128, 128)
+
+local function optimize()
+    pcall(function()
+        local sky = game.Lighting:FindFirstChildOfClass("Sky")
+        if sky then sky:Destroy() end
+        local atm = game.Lighting:FindFirstChildOfClass("Atmosphere")
+        if atm then atm:Destroy() end
+    end)
+    
+    game.Lighting.Brightness = 2
+    game.Lighting.GlobalShadows = false
+    game.Lighting.Technology = Enum.Technology.Compatibility
+    game.Lighting.EnvironmentDiffuseScale = 0
+    game.Lighting.EnvironmentSpecularScale = 0
+    game.Lighting.ShadowSoftness = 0
+    game.Lighting.FogEnd = math.huge
+    game.Lighting.FogStart = math.huge
+    game.Lighting.OutdoorAmbient = Color3.fromRGB(200, 200, 200)
+    game.Lighting.Ambient = Color3.fromRGB(200, 200, 200)
+    
+    pcall(function()
+        -- Foliage green
+        workspace.Terrain:SetMaterialColor(Enum.Material.Grass, green)
+        workspace.Terrain:SetMaterialColor(Enum.Material.Foliage, green)
+        workspace.Terrain:SetMaterialColor(Enum.Material.LeafyGrass, green)
+        workspace.Terrain:SetMaterialColor(Enum.Material.Moss, green)
+        -- Ground brown
+        workspace.Terrain:SetMaterialColor(Enum.Material.Mud, brown)
+        workspace.Terrain:SetMaterialColor(Enum.Material.Ground, brown)
+        workspace.Terrain:SetMaterialColor(Enum.Material.Sand, brown)
+        -- Rock gray (for rocky patches)
+        workspace.Terrain:SetMaterialColor(Enum.Material.Rock, gray)
+        workspace.Terrain:SetMaterialColor(Enum.Material.Basalt, gray)
+        workspace.Terrain:SetMaterialColor(Enum.Material.Slate, gray)
+        workspace.Terrain:SetMaterialColor(Enum.Material.Pebble, gray)
+    end)
+    
+    workspace.FallenPartsDestroyHeight = -math.huge
+    
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Trail") or obj:IsA("PostEffect") or
+           obj:IsA("Explosion") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") or obj:IsA("Sound") then
+            obj:Destroy()
+        end
+        
+        if obj:IsA("Texture") or obj:IsA("Decal") or obj:IsA("SurfaceAppearance") then
+            obj:Destroy()
+        end
+        
+        if obj:IsA("Light") then
+            obj.Enabled = false
+        end
+        
+        if obj:IsA("BasePart") then
+            local skip = false
+            local model = obj:FindFirstAncestorWhichIsA("Model")
+            if model and (model:FindFirstChildOfClass("Humanoid") or Players:GetPlayerFromCharacter(model)) then
+                skip = true
+            end
+            if player.Character and obj:IsDescendantOf(player.Character) then
+                skip = true
+            end
+            local lname = string.lower(obj.Name)
+            if lname:find("meat") or lname:find("bacon") or lname:find("ash") or lname:find("bonemeal") or lname:find("coin") or lname:find("drop") then
+                skip = true
+            end
+            if skip then continue end
+            
+            local origMat = obj.Material
+            local isFoliage = (origMat == Enum.Material.Grass or origMat == Enum.Material.Foliage or origMat == Enum.Material.LeafyGrass or origMat == Enum.Material.Moss) or
+                              lname:find("grass") or lname:find("bush") or lname:find("plant") or lname:find("foliage") or lname:find("fern") or lname:find("weed") or lname:find("spike") or
+                              lname:find("flower") or lname:find("petal") or lname:find("bloom") or lname:find("shrub") or lname:find("ivy") or lname:find("moss") or lname:find("vine") or
+                              lname:find("leaf") or lname:find("leaves") or lname:find("branch") or lname:find("twig") or lname:find("thorns") or lname:find("shroom") or lname:find("mushroom") or
+                              lname:find("cactus") or lname:find("coral")
+            
+            local isGround = (origMat == Enum.Material.Mud or origMat == Enum.Material.Ground or origMat == Enum.Material.Sand or
+                              origMat == Enum.Material.Pavement or origMat == Enum.Material.Asphalt or origMat == Enum.Material.Concrete or
+                              origMat == Enum.Material.Brick or origMat == Enum.Material.Plaster or origMat == Enum.Material.Marble or
+                              origMat == Enum.Material.Cobblestone) or
+                             lname:find("dirt") or lname:find("soil") or lname:find("earth") or lname:find("ground") or lname:find("mud") or
+                             lname:find("sand") or lname:find("path") or lname:find("road")
+            
+            obj.Material = Enum.Material.SmoothPlastic
+            obj.CastShadow = false
+            obj.TopSurface = Enum.SurfaceType.SmoothNoOutlines
+            obj.BottomSurface = Enum.SurfaceType.SmoothNoOutlines
+            
+            local size = obj.Size
+            if isFoliage then
+                obj.Color = green
+                obj.Size = Vector3.new(size.X, math.max(0.05, size.Y * 0.1), size.Z)
+                obj.CanCollide = false
+            elseif isGround then
+                obj.Color = brown
+                obj.Size = Vector3.new(size.X, math.max(0.05, size.Y * 0.1), size.Z)
+                obj.CanCollide = false
+            end
+            
+            if obj:IsA("MeshPart") then
+                obj.RenderFidelity = Enum.RenderFidelity.Performance
+            end
+            if obj:IsA("UnionOperation") then
+                obj.RenderFidelity = Enum.RenderFidelity.Automatic
+            end
+        end
+    end
+end
+
+optimize()
+
+local timer = 0
+RunService.Heartbeat:Connect(function(dt)
+    timer += dt
+    if timer >= 10 then
+        optimize()
+        timer = 0
+    end
+end)
